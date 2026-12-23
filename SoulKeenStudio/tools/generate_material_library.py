@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("assets/materials")
-SIZE = 4096
+SIZE = 2048
 SURFACES = {
     "grass": ((63, 91, 48), (22, 38, 18), 1.0, 0.8),
     "forest_floor": ((78, 64, 42), (35, 29, 19), 1.3, 0.9),
@@ -55,16 +55,16 @@ def make_surface(name, base, spread, rough, seed):
     normal = np.stack(((nx/length*.5+.5)*255, (ny/length*.5+.5)*255, (nz/length*.5+.5)*255), axis=2).astype(np.uint8)
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(rgb, "RGB").save(folder/"albedo.png", optimize=False)
-    Image.fromarray(normal, "RGB").save(folder/"normal.png", optimize=False)
+    Image.fromarray(rgb, "RGB").save(folder/"albedo.png", optimize=True, compress_level=9)
+    Image.fromarray(normal, "RGB").save(folder/"normal.png", optimize=True, compress_level=9)
     (folder/"material.json").write_text(
-        '{"name":"%s","tileable":true,"resolution":4096,"maps":["albedo.png","normal.png"],"roughness":%.2f}\n' % (name, rough),
+        '{"name":"%s","tileable":true,"resolution":2048,"maps":["albedo.png","normal.png"],"roughness":%.2f}\n' % (name, rough),
         encoding="utf-8")
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for i, (name, (base, spread, _, rough)) in enumerate(SURFACES.items()):
         make_surface(name, base, spread, rough, 100+i)
         print("Generated", name)
-    print("Generated", len(SURFACES), "tileable 4K PBR surface sets in", OUT)
+    print("Generated", len(SURFACES), "tileable 2K PBR surface sets in", OUT)
 if __name__ == "__main__":
     main()
