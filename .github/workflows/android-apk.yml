@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'SoulKeenStudio/**'
       - 'SoulKeen_Studio_GitHub_UPLOAD.zip'
       - '.github/workflows/android-apk.yml'
 
@@ -26,13 +27,18 @@ jobs:
           apt-get update
           apt-get install -y libfontconfig1 python3
 
-      - name: Extract Godot project
+      - name: Select Godot project
         shell: bash
         run: |
-          set -e
-          unzip -o SoulKeen_Studio_GitHub_UPLOAD.zip -d source
-          PROJECT_DIR="$(find source -name project.godot -printf '%h\n' | head -n 1)"
+          set -euo pipefail
+          if [ -f "SoulKeenStudio/project.godot" ]; then
+            PROJECT_DIR="$GITHUB_WORKSPACE/SoulKeenStudio"
+          else
+            unzip -o SoulKeen_Studio_GitHub_UPLOAD.zip -d source
+            PROJECT_DIR="$(find source -name project.godot -printf '%h\n' | head -n 1)"
+          fi
           test -n "$PROJECT_DIR"
+          test -f "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Godot project: $PROJECT_DIR"
           grep -E 'config/features|config/name' "$PROJECT_DIR/project.godot" || true
@@ -148,7 +154,7 @@ jobs:
           gradle_build/use_gradle_build=false
           gradle_build/gradle_build_directory=""
           gradle_build/android_source_template=""
-          architectures/armeabi-v7a=false
+          architectures/armeabi-v7a=true
           architectures/arm64-v8a=true
           architectures/x86=false
           architectures/x86_64=false
