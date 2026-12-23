@@ -54,7 +54,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_SDK_DIR" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" "build-tools;36.1.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" "platforms;android-36" "build-tools;36.1.0"
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -dname "CN=Android Debug,O=Android,C=US" -validity 10000
           mkdir -p "$HOME/.config/godot"
@@ -70,7 +70,7 @@ jobs:
           EOF
           echo "JAVA_HOME=$JAVA_HOME_DIR"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_DIR"
-          echo "Android export templates, SDK build-tools and debug keystore configured."
+          echo "Android export templates, SDK platform 36, build-tools and debug keystore configured."
 
       - name: Configure Android export preset
         shell: bash
