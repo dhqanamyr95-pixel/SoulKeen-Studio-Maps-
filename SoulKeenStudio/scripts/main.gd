@@ -42,6 +42,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_ui()
 	_rebuild_terrain()
+	_record_terrain_history()
 	_set_status("آماده | پروژه سه‌بعدی جدید")
 	_update_camera()
 
@@ -492,6 +493,9 @@ func _load_project() -> void:
 	for i in range(values.size()):
 		heights[i] = float(values[i])
 	_rebuild_terrain()
+	terrain_history.clear()
+	history_cursor = -1
+	_record_terrain_history()
 	_set_status("ارتفاعات زمین بارگذاری شدند")
 
 func _export_scene() -> void:
