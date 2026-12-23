@@ -180,7 +180,7 @@ func _build_workspace() -> void:
     view_frame.add_child(viewport_container)
 
     viewport = SubViewport.new()
-    viewport.size = Vector2i(1280, 720)
+    viewport.size = Vector2i(720, 1280)
     viewport.handle_input_locally = false
     viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     viewport_container.add_child(viewport)
@@ -388,6 +388,10 @@ func _load_project(path: String) -> void:
     _set_status("PROJECT OPENED  •  " + current_project_name)
 
 func _on_action(action: String) -> void:
+    if action.begins_with("Tool:"):
+        active_tool = action.trim_prefix("Tool:")
+        _set_status("ACTIVE TOOL: " + active_tool.to_upper())
+        return
     match action:
         "Home":
             _show_home()
@@ -597,4 +601,4 @@ func _set_status(message: String) -> void:
 
 func _on_window_resized() -> void:
     if is_instance_valid(viewport):
-        viewport.size = Vector2i(maxi(640, int(get_viewport_rect().size.x)), maxi(360, int(get_viewport_rect().size.y)))
+        viewport.size = Vector2i(maxi(360, int(get_viewport_rect().size.x)), maxi(640, int(get_viewport_rect().size.y)))
