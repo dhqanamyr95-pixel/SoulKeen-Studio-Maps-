@@ -37,6 +37,36 @@ jobs:
           echo "Godot project: $PROJECT_DIR"
           grep -E 'config/features|config/name' "$PROJECT_DIR/project.godot" || true
 
+      - name: Enable Android texture compression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR/project.godot" <<'PY'
+          import sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          lines = p.read_text(encoding="utf-8").splitlines()
+          key = "textures/vram_compression/import_etc2_astc="
+          found = False
+          in_rendering = False
+          for i, line in enumerate(lines):
+              stripped = line.strip()
+              if stripped.startswith("[") and stripped.endswith("]"):
+                  in_rendering = stripped == "[rendering]"
+              if in_rendering and stripped.startswith(key):
+                  lines[i] = key + "true"
+                  found = True
+                  break
+          if not found:
+              try:
+                  idx = lines.index("[rendering]") + 1
+                  lines.insert(idx, key + "true")
+              except ValueError:
+                  lines.extend(["", "[rendering]", key + "true"])
+          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print("Enabled ETC2/ASTC texture import for Android.")
+          PY
+
       - name: Configure Godot Android toolchain
         shell: bash
         run: |
