@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SoulKeen_Studio_GitHub_UPLOAD.zip'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Godot project
+        shell: bash
+        run: |
+          set -e
+          unzip -o SoulKeen_Studio_GitHub_UPLOAD.zip -d source
+          PROJECT_DIR="$(find source -name project.godot -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Godot project: $PROJECT_DIR"
+          find "$PROJECT_DIR" -maxdepth 2 -type f | head -80
+
+      - name: Import project
+        run: godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Export Android APK
+        run: |
+          set -e
+          mkdir -p "$PROJECT_DIR/build"
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "No export_presets.cfg found. Android export preset is required."
+            exit 1
+          fi
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/SoulKeenStudio.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoulKeenStudio-Android-APK
+          path: ${{ env.PROJECT_DIR }}/build/SoulKeenStudio.apk
+          if-no-files-found: error
+          retention-days: 14
