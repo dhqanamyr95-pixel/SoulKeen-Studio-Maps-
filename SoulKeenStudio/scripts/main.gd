@@ -25,6 +25,9 @@ var pitch := -0.65
 var distance := 78.0
 var target := Vector3(0, 0, 0)
 var ui_root: Control
+var terrain_history: Array[PackedFloat32Array] = []
+var history_cursor := -1
+const HISTORY_LIMIT := 24
 
 func _ready() -> void:
 	heights.resize(GRID_SIZE * GRID_SIZE)
@@ -135,6 +138,8 @@ func _build_ui() -> void:
 	bottom_col.add_child(action_row)
 	action_row.add_child(_make_button("Brush −", _change_brush.bind(-1.0)))
 	action_row.add_child(_make_button("Brush +", _change_brush.bind(1.0)))
+	action_row.add_child(_make_button("UNDO", _undo_terrain))
+	action_row.add_child(_make_button("REDO", _redo_terrain))
 	action_row.add_child(_make_button("Generate Hills", _generate_hills))
 	action_row.add_child(_make_button("Clear Objects", _clear_objects))
 	status_label = Label.new()
@@ -228,6 +233,7 @@ func _rebuild_terrain() -> void:
 	terrain_dirty = false
 
 func _generate_hills() -> void:
+	_record_terrain_history()
 	for z in range(GRID_SIZE):
 		for x in range(GRID_SIZE):
 			var px := (float(x) / float(GRID_SIZE - 1) - 0.5) * WORLD_SIZE
@@ -240,6 +246,7 @@ func _generate_hills() -> void:
 	_set_status("تپه‌ها و ناهمواری‌های اولیه تولید شدند")
 
 func _sculpt_at(point: Vector3) -> void:
+	_record_terrain_history()
 	var radius := brush_size
 	var gx := int(round((point.x / WORLD_SIZE + 0.5) * float(GRID_SIZE - 1)))
 	var gz := int(round((point.z / WORLD_SIZE + 0.5) * float(GRID_SIZE - 1)))
@@ -266,6 +273,32 @@ func _sculpt_at(point: Vector3) -> void:
 							count += 1
 					heights[idx] = lerpf(heights[idx], total / float(count), falloff * 0.35)
 	_rebuild_terrain()
+
+func _record_terrain_history() -> void:
+	if history_cursor >= 0 and history_cursor < terrain_history.size() - 1:
+		terrain_history = terrain_history.slice(0, history_cursor + 1)
+	terrain_history.append(heights.duplicate())
+	if terrain_history.size() > HISTORY_LIMIT:
+		terrain_history.pop_front()
+	history_cursor = terrain_history.size() - 1
+
+func _undo_terrain() -> void:
+	if history_cursor <= 0:
+		_set_status("Undo: تغییر قبلی وجود ندارد")
+		return
+	history_cursor -= 1
+	heights = terrain_history[history_cursor].duplicate()
+	_rebuild_terrain()
+	_set_status("Undo انجام شد | مرحله %d" % history_cursor)
+
+func _redo_terrain() -> void:
+	if history_cursor >= terrain_history.size() - 1:
+		_set_status("Redo: تغییر بعدی وجود ندارد")
+		return
+	history_cursor += 1
+	heights = terrain_history[history_cursor].duplicate()
+	_rebuild_terrain()
+	_set_status("Redo انجام شد | مرحله %d" % history_cursor)
 
 func _screen_to_ground(pos: Vector2) -> Vector3:
 	var origin := camera.project_ray_origin(pos)
