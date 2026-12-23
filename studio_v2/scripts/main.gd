@@ -497,8 +497,10 @@ func _on_viewport_input(event: InputEvent) -> void:
         touch_points[event.index] = event.position
         if touch_points.size() >= 2:
             var values: Array = touch_points.values()
-            var distance := values[0].distance_to(values[1])
-            var pinch_delta := distance - last_pinch_distance
+            var first_point: Vector2 = values[0]
+            var second_point: Vector2 = values[1]
+            var distance: float = first_point.distance_to(second_point)
+            var pinch_delta: float = distance - last_pinch_distance
             _zoom_camera(-pinch_delta * 0.012)
             last_pinch_distance = distance
         elif active_tool == "Move" and is_instance_valid(selected_object):
@@ -510,7 +512,7 @@ func _on_viewport_input(event: InputEvent) -> void:
             selected_object.rotation_degrees.x += event.relative.y * 0.3
             _update_inspector()
         elif active_tool == "Scale" and is_instance_valid(selected_object):
-            var factor := 1.0 + event.relative.x * 0.005
+            var factor: float = 1.0 + event.relative.x * 0.005
             selected_object.scale = (selected_object.scale * factor).clamp(Vector3.ONE * 0.05, Vector3.ONE * 20.0)
             _update_inspector()
         else:
