@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euxo pipefail
           apt-get update
-          apt-get install -y libfontconfig1 python3
+          apt-get install -y libfontconfig1 python3 python3-numpy python3-pil
 
       - name: Select Godot project
         shell: bash
@@ -170,6 +170,14 @@ jobs:
           screen/support_xlarge=true
           EOF
           echo "Created Android export preset."
+
+      - name: Generate built-in PBR material library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$PROJECT_DIR/tools/generate_material_library.py" "$PROJECT_DIR/assets/materials"
+          du -sh "$PROJECT_DIR/assets/materials"
+          find "$PROJECT_DIR/assets/materials" -name '*.png' -type f | wc -l
 
       - name: Import project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
