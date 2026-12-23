@@ -23,6 +23,7 @@ var current_project_path := ""
 var object_serial := 0
 var touch_points: Dictionary = {}
 var last_touch_position := Vector2.ZERO
+var last_pinch_distance := 0.0
 var drag_object := false
 
 func _ready() -> void:
@@ -409,17 +410,19 @@ func _on_action(action: String) -> void:
             _add_object("Plane")
         "Duplicate":
             if is_instance_valid(selected_object):
-                var copy := _make_mesh("Cube")
+                var source := selected_object
                 var kind := "Cube"
-                if selected_object.name.begins_with("Sphere"):
+                if source.name.begins_with("Sphere"):
                     kind = "Sphere"
-                elif selected_object.name.begins_with("Cylinder"):
+                elif source.name.begins_with("Cylinder"):
                     kind = "Cylinder"
-                elif selected_object.name.begins_with("Plane"):
+                elif source.name.begins_with("Plane"):
                     kind = "Plane"
                 _add_object(kind)
-                selected_object.position = selected_object.position + Vector3(0.5, 0.5, 0.5)
-                selected_object.rotation_degrees = copy.rotation_degrees
+                selected_object.position = source.position + Vector3(0.5, 0.5, 0.5)
+                selected_object.rotation_degrees = source.rotation_degrees
+                selected_object.scale = source.scale
+                _update_inspector()
         "Delete":
             if is_instance_valid(selected_object):
                 selected_object.queue_free()
@@ -477,6 +480,9 @@ func _on_viewport_input(event: InputEvent) -> void:
         if event.pressed:
             touch_points[event.index] = event.position
             last_touch_position = event.position
+            if touch_points.size() == 2:
+                var points: Array = touch_points.values()
+                last_pinch_distance = points[0].distance_to(points[1])
             drag_object = false
             if active_tool == "Select":
                 _pick_object(event.position)
@@ -488,12 +494,9 @@ func _on_viewport_input(event: InputEvent) -> void:
         if touch_points.size() >= 2:
             var values: Array = touch_points.values()
             var distance := values[0].distance_to(values[1])
-            var previous_distance := last_touch_position.distance_to(event.position)
-            if distance > previous_distance:
-                _zoom_camera(-0.12)
-            else:
-                _zoom_camera(0.12)
-            last_touch_position = event.position
+            var pinch_delta := distance - last_pinch_distance
+            _zoom_camera(-pinch_delta * 0.012)
+            last_pinch_distance = distance
         elif active_tool == "Move" and is_instance_valid(selected_object):
             selected_object.position.x += event.relative.x * 0.008
             selected_object.position.z += event.relative.y * 0.008
@@ -510,7 +513,7 @@ func _on_viewport_input(event: InputEvent) -> void:
             _orbit_camera(event.relative)
 
 func _pick_object(screen_position: Vector2) -> void:
-    var local_position := viewport_container.get_global_transform_with_canvas().affine_inverse() * screen_position
+    var local_position := screen_position * Vector2(viewport.size) / viewport_container.size
     var ray_origin := camera.project_ray_origin(local_position)
     var ray_end := ray_origin + camera.project_ray_normal(local_position) * 1000.0
     var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
