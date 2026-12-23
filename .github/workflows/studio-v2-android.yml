@@ -96,7 +96,7 @@ jobs:
           package/unique_name="org.soulkeen.studio"
           package/name="SOULKEEN STUDIO"
           package/signed=true
-          screen/immersive_mode=false
+          screen/immersive_mode=true
           screen/support_small=true
           screen/support_normal=true
           screen/support_large=true
