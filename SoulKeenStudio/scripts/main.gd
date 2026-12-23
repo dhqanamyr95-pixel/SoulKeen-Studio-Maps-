@@ -134,6 +134,19 @@ func _build_ui() -> void:
 	bottom_col.add_child(tool_row)
 	for item in ["RAISE", "LOWER", "SMOOTH", "FLATTEN", "WATER", "TREE", "ROCK", "ROAD"]:
 		tool_row.add_child(_make_button(item, _select_tool.bind(item)))
+	var material_picker := OptionButton.new()
+	material_picker.add_item("Grass")
+	material_picker.add_item("Forest Floor")
+	material_picker.add_item("Dry Soil")
+	material_picker.add_item("Wet Mud")
+	material_picker.add_item("Granite")
+	material_picker.add_item("Limestone")
+	material_picker.add_item("Asphalt")
+	material_picker.add_item("Concrete")
+	material_picker.add_item("Sand")
+	material_picker.add_item("Red Brick")
+	material_picker.item_selected.connect(_on_material_selected)
+	tool_row.add_child(material_picker)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 8)
 	bottom_col.add_child(action_row)
@@ -179,6 +192,22 @@ func _make_button(caption: String, callback: Callable) -> Button:
 	b.add_theme_stylebox_override("hover", _panel_style(Color(0.1, 0.22, 0.29, 1)))
 	b.pressed.connect(callback)
 	return b
+
+func _on_material_selected(index: int) -> void:
+	var material_names := ["grass", "forest_floor", "dry_soil", "wet_mud", "granite", "limestone", "asphalt", "concrete", "sand", "red_brick"]
+	if index < 0 or index >= material_names.size():
+		return
+	var folder := "res://assets/materials/" + material_names[index] + "/"
+	var albedo := load(folder + "albedo.png") as Texture2D
+	var normal := load(folder + "normal.png") as Texture2D
+	if albedo == null or normal == null:
+		_set_status("بافت متریال پیدا نشد: " + material_names[index])
+		return
+	terrain_material.albedo_texture = albedo
+	terrain_material.normal_enabled = true
+	terrain_material.normal_texture = normal
+	terrain_material.roughness = 0.88
+	_set_status("متریال زمین فعال شد: " + material_names[index])
 
 func _switch_map() -> void:
 	mode = "MAP"
