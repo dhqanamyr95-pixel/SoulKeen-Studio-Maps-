@@ -152,7 +152,7 @@ jobs:
         run: |
           set -e
           mkdir -p "$PROJECT_DIR/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/SoulKeenStudio.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "build/SoulKeenStudio.apk"
           test -s "$PROJECT_DIR/build/SoulKeenStudio.apk"
 
       - name: Upload APK
