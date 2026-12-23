@@ -63,7 +63,7 @@ jobs:
                   lines.insert(idx, key + "true")
               except ValueError:
                   lines.extend(["", "[rendering]", key + "true"])
-          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Enabled ETC2/ASTC texture import for Android.")
           PY
 
