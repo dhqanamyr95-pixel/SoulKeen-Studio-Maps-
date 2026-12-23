@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euxo pipefail
           apt-get update
-          apt-get install -y libfontconfig1
+          apt-get install -y libfontconfig1 python3
 
       - name: Extract Godot project
         shell: bash
