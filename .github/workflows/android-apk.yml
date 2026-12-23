@@ -37,6 +37,26 @@ jobs:
           echo "Godot project: $PROJECT_DIR"
           grep -E 'config/features|config/name' "$PROJECT_DIR/project.godot" || true
 
+      - name: Inspect extracted Godot project
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/soulkeen-diagnostics"
+          mkdir -p "$OUT"
+          if [ -n "${PROJECT_DIR:-}" ] && [ -d "$PROJECT_DIR" ]; then
+            find "$PROJECT_DIR" -maxdepth 5 -type f -printf '%P\n' | sort > "$OUT/file-list.txt"
+            cp "$PROJECT_DIR/project.godot" "$OUT/project.godot"
+            grep -R -nE 'run/main_scene|config/name|config/features' "$PROJECT_DIR/project.godot" > "$OUT/project-settings.txt" || true
+            find "$PROJECT_DIR" -type f -name '*.gd' | sort | head -n 25 | while read -r f; do
+              rel="${f#"$PROJECT_DIR"/}"
+              mkdir -p "$OUT/scripts/$(dirname "$rel")"
+              cp "$f" "$OUT/scripts/$rel"
+            done
+          else
+            echo "PROJECT_DIR was not discovered" > "$OUT/diagnostic-error.txt"
+          fi
+
       - name: Enable Android texture compression
         shell: bash
         run: |
@@ -162,3 +182,12 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/build/SoulKeenStudio.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload source diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoulKeen-Source-Diagnostics
+          path: ${{ runner.temp }}/soulkeen-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
